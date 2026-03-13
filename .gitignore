@@ -1,3 +1,7 @@
-*.png
-*.jpg
-*.jpeg
+venv/
+__pycache__/
+*.pyc
+*.pth
+generated_*.png
+synthetic_images/
+.DS_Store
