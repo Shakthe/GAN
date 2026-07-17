@@ -9,6 +9,8 @@ __pycache__/
 images/
 labeled_kaggle_dataset/
 synthetic_images/
+gan_project/data/train_images/
+gan_project/data/val_images/
 *.jpg
 *.jpeg
 *.png
