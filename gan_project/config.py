@@ -1,26 +1,29 @@
 import torch
+import os
 
-DEVICE = "cpu"
+DEVICE = "mps" if torch.backends.mps.is_available() else "cpu"
 
-IMAGE_SIZE = 64
+IMAGE_SIZE = 128
 CHANNELS_IMG = 3
+Z_DIM = 256
 
-Z_DIM = 128
+FEATURES_CRITIC = 48
+FEATURES_GEN = 48
 
-FEATURES_CRITIC = 64
-FEATURES_GEN = 64
+BATCH_SIZE = 64
+NUM_WORKERS = 0
+CRITIC_ITERATIONS = 1
 
-BATCH_SIZE = 16
+EPOCHS = 60
 
-EPOCHS = 300
-
-LR = 0.0001
+# TTUR: critic gets higher LR than generator
+CRITIC_LR = 0.0002
+GEN_LR = 0.0001
 BETA1 = 0.0
 BETA2 = 0.9
 
-CRITIC_ITERATIONS = 5
-LAMBDA_GP = 10
-
-NUM_WORKERS = 2
-
 DATASET_PATH = "../images"
+WORKSPACE_DIR = "outputs"
+
+CHECKPOINT_FILE = os.path.join(WORKSPACE_DIR, "wgan_mac_checkpoint.pth")
+FINAL_GENERATOR_PATH = "final_generator.pth"

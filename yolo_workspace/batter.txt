@@ -1,0 +1,5 @@
+Battery Life Extension: A standard laptop battery possesses a capacity
+of approximately 180,000 Joules. The continuous video model consumes an
+astounding 48% of total battery capacity strictly on AI inference. In stark
+contrast, our pipeline consumes merely 0.067% (120.96 J / 180,000 J), reducing
+energy consumption by 99.86%.

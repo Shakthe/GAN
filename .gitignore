@@ -1,7 +1,29 @@
+# Virtual environment
 venv/
+
+# Python cache
 __pycache__/
 *.pyc
-*.pth
-generated_*.png
+
+# Images (raw dataset, augmented, synthetic — none of it belongs in git)
+images/
+labeled_kaggle_dataset/
 synthetic_images/
+*.jpg
+*.jpeg
+*.png
+
+# Model weights
+*.pth
+*.pt
+
+# Training outputs and run artifacts
+runs/
+yolo_workspace/yolo_dataset/
+gan_project/outputs/
+
+# Generated / checkpoint artifacts (keep in .gitignore already)
+generated_*.png
+
+# OS files
 .DS_Store
