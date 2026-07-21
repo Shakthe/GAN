@@ -422,3 +422,41 @@ All research-relevant images are collected in the sibling folder **`research_ima
 | `05_task4_subject_independent/participant_clusters_montage.jpg` | §7.2 | Supplementary: face-clustering / participant recovery | ⚠ clustering is approximate |
 
 **Pending figures (NOT in the bundle — do not fabricate):** regenerated honest Table-1 curves/confusion (after §8.4).
+
+---
+
+## 14. FIX 2 — EXPERIMENTAL SETUP VERIFICATION (for the "Experimental Setup" subsection)
+
+Answers to the Fix-2 checklist. **No paper text was changed** — these are the actual figures from code/logs/checkpoints. **⚠ IMPORTANT status note:** the Fix-2 doc asked to *hold before retraining* and *not regenerate the ablation table yet*. In this project those steps were **already executed earlier** (subject-independent rebuild + retrain = §7; Table-1 regeneration = §8.1), at the author's explicit direction. So the numbers for Steps 3–4 already exist and are given below, cross-referenced — flagged here so they can be sanity-checked rather than assumed un-run.
+
+### Step 1 — Data provenance
+1. **Base (pre-augmentation) count: 3,019 — confirmed exactly.** Composition: **899 manually-annotated** (`img_000001`–`img_000899`, hand-labelled via `labeler.py`) + **2,120 from the public Kaggle "Student-engagement-dataset"** (`img_000900`–`img_003019`). ⚠ Correction: the paper's "manually annotated" is only true for 899; the 2,120 Kaggle images were **auto-labelled by source folder** (`Not Engaged`→distracted, `Engaged`→focused), not manually. Also the base is **not proprietary** (public Kaggle) — see §3.3.
+2. **Unique participants: ~28** (APPROXIMATE). No participant metadata/folders exist, so identity was recovered by **face clustering** (YuNet+SFace, §7.1). 2,612 of 3,019 base images had a detectable face → 28 clusters. This is a best-effort estimate, not ground truth (SFace under-separates some low-res webcam faces).
+3. **Images per participant: range 1–1,273, mean 93.3, median 53.** Highly skewed: **one dominant subject = 1,273 images (~49% of all identifiable faces)**; 5 singletons. **Leakage relevance (confirmed real):** because augmentation multiplies each base image and the deployed split is image-level random (Step 2), the same person's base + augmented variants land in both train and test.
+4. **Non-reconstructable identity: 407 base images** had **no detectable face** (unidentifiable) → excluded from the subject-independent split. Additional residual uncertainty exists at fuzzy cluster boundaries (one impure merged cluster of ~2 men, §7.1) — flagged, not exact.
+
+### Step 2 — Split methodology actually used (the run that produced 96.2% etc.)
+5. **(a) Image-level random split.** `prepare_data.py` reads `final_classification.csv`, `random.shuffle`s at the **image** level, and copies 80/20 into class folders. **This leaks a person's augmented variants across train/test.** Not subject-level.
+6. **Counts of that run:** train **8,015** (focused 5,105 / distracted 2,910); test/val **2,004** (focused 1,288 / distracted 716); total 10,019. **Unique people per split: not cleanly defined / not recorded** — because the split is image-level, effectively **all ~28 identifiable participants appear in BOTH train and test** (this is the leakage).
+7. **No separate validation set.** The split is train + "val" only. That single **2,004-image held-out set served as BOTH the per-epoch validation set AND the final test set** (incl. McNemar's). Validation accuracy and test accuracy were reported on the **same** held-out set. (Task 2 later carved a calibration/test split *from within* that 2,004 to avoid leakage for the calibration analysis only — §5.1.)
+8. **"2,004-image testing set": CONFIRMED.** = the val split (1,288 focused + 716 distracted), selected by the image-level random 80/20.
+
+### Step 3 — Subject-independent split (ALREADY REBUILT — full detail §7)
+9. Rebuilt **by participant** (whole person → one pool). Target 80/20; **achieved 88.8/11.2 (base images)** — not 80/20 because the dominant subject (49%) is forced entirely into train.
+10. Excluded the **407 no-face images** (Step 1.4).
+11. **Final subject-independent counts:**
+    - Participants: **28 identifiable → 22 train / 6 test.**
+    - Base images: 2,612 identifiable → **train 2,319 / test 293** (407 excluded).
+    - Class balance — train (base): 1,669 focused / 650 distracted; test: **209 focused / 84 distracted.**
+    - After re-augmentation: **train 6,957** (5,007 focused / 1,950 distracted); test kept **raw (293)**.
+    - Leakage audit: max cross-pool face-centroid cosine similarity = **0.45** (one borderline pair).
+
+### Step 4 — retrain hold
+**Already retrained (§7), per the author's earlier direction — so the hold is moot.** Result on the subject-independent test: **78.84% accuracy / macro-F1 0.648** (vs image-level 96.21% / 0.959); distracted recall collapses 94%→27%. The ablation table (§8.1) was also already regenerated: verified No-Aug **95.31%** (not 84.1%), Aug **96.16%** (not 94.1%), Aug+HHO **96.21%**, YOLO11 **95.91%** — i.e. augmentation/HHO gains are marginal. **Sanity-check these before drafting.**
+
+### Step 5 — Hardware, hyperparameters, versions
+12. **Hardware:** **MacBook Air M4**, 10-core CPU, **16 GB** unified memory, macOS 15.7 (Darwin 24.6, arm64). GPU = integrated Apple M4 via **Metal/MPS**; **no NVIDIA GPU, no CUDA**. (Work began on a Dell PC, then moved to the M4; all logged runs are M4/MPS.)
+13. **Training hyperparameters:** epochs **15** (final; HHO trials use 3), batch **64**, optimizer **AdamW**, input resolution **128×128**, loss = Ultralytics classification cross-entropy (default), `lrf=0.01` (no custom schedule, `cos_lr=False`). Learning rates: original HHO lr0=**0.003317** / mom 0.9542; occlusion model lr0=**0.002823** / mom 0.8424; subject-independent lr0=**0.001169** / mom 0.8112; the no-aug and aug-no-HHO baselines used AdamW defaults. Ultralytics default train-time aug (flips, HSV, **RandomErasing p=0.4**) is on for all runs.
+14. **HHO settings:** population = **3 hawks**, iterations = **2** (→ 6 trial trainings × 3 epochs each), **2 dimensions** tuned: **learning rate ∈ [0.0001, 0.01]** and **momentum ∈ [0.8, 0.99]**; fitness = 3-epoch validation top-1 accuracy. (Weight decay was NOT tuned; left at default.) ⚠ This is a very small search budget — the accuracy difference vs the un-tuned baseline is within run-to-run noise (§3.5).
+15. **Versions / seeds:** Python **3.9.6**, PyTorch **2.8.0**, Ultralytics **8.4.31**, OpenCV **4.13.0**, NumPy **2.0.2**, scikit-learn **1.6.1**. Seeds: the **original runs were unseeded**; all runs created this session use **seed = 42**.
+16. **Inference benchmark — CORRECTION.** The paper's "14 ms/frame on Intel i5 equivalent" is **not supported** — no Intel CPU was used. Measured on the **actual hardware (Apple M4 CPU, `device=cpu`, imgsz 128, occlusion model): ≈ 7.8 ms/frame** (mean over 120 images, after warmup). Report the real chip (Apple M4) and re-benchmark on any target CPU you actually intend to claim; do not state "Intel i5."
