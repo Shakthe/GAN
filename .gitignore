@@ -29,3 +29,24 @@ generated_*.png
 
 # OS files
 .DS_Store
+
+# Task 1 occlusion detector model weights (fetched from OpenCV official repos)
+augmentation_workspace/models/
+yolo_workspace/yolo_dataset_occ/
+
+# Task 3 DAiSEE (public dataset — research use, do not commit)
+daisee_workspace/daisee_frames/
+daisee_workspace/daisee_yolo/
+daisee_workspace/daisee_results/
+DAiSEE/
+*.avi
+*.mp4
+*.mov
+*.mkv
+
+# Task 4 subject-independent + other derived datasets (face images — do not commit)
+yolo_workspace/yolo_dataset_subject/
+yolo_workspace/yolo_dataset_val_synthocc/
+yolo_workspace/yolo_dataset_val_synthocc_clean/
+yolo_workspace/yolo_dataset_real_occ_A/
+yolo_workspace/yolo_dataset_real_occ_B/
