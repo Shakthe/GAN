@@ -460,3 +460,42 @@ Answers to the Fix-2 checklist. **No paper text was changed** — these are the 
 14. **HHO settings:** population = **3 hawks**, iterations = **2** (→ 6 trial trainings × 3 epochs each), **2 dimensions** tuned: **learning rate ∈ [0.0001, 0.01]** and **momentum ∈ [0.8, 0.99]**; fitness = 3-epoch validation top-1 accuracy. (Weight decay was NOT tuned; left at default.) ⚠ This is a very small search budget — the accuracy difference vs the un-tuned baseline is within run-to-run noise (§3.5).
 15. **Versions / seeds:** Python **3.9.6**, PyTorch **2.8.0**, Ultralytics **8.4.31**, OpenCV **4.13.0**, NumPy **2.0.2**, scikit-learn **1.6.1**. Seeds: the **original runs were unseeded**; all runs created this session use **seed = 42**.
 16. **Inference benchmark — CORRECTION.** The paper's "14 ms/frame on Intel i5 equivalent" is **not supported** — no Intel CPU was used. Measured on the **actual hardware (Apple M4 CPU, `device=cpu`, imgsz 128, occlusion model): ≈ 7.8 ms/frame** (mean over 120 images, after warmup). Report the real chip (Apple M4) and re-benchmark on any target CPU you actually intend to claim; do not state "Intel i5."
+
+---
+
+## 15. FIX 3 — OUTSTANDING PAPER ITEMS (answers)
+
+Real, verified figures for the five outstanding items. Artifacts: `yolo_workspace/task5_stats/` (`mcnemar_kappa.json`, `paired_val_predictions.npz`).
+
+### Item 1 — Cohen's Kappa (paper's κ=0.89, §3.1 "Dataset Annotation")
+- **The κ in §3.1 is INTER-ANNOTATOR agreement — it CANNOT be verified from these artifacts.** It requires two independent human labelings of the same images; only ONE label set exists (`final_classification.csv`). If a second annotator's labels for the 899-image manual subset exist on the other machine, send them and I'll compute the real κ. Otherwise the 0.89 is unverifiable and should be removed or re-sourced.
+- **What IS verifiable (different statistic — label it correctly if used):** Cohen's κ between **model predictions and ground truth** on the 2,004 val set: proposed (Aug+HHO) **κ = 0.917**; occlusion 0.917; aug-no-HHO 0.916; YOLO11 0.911; no-aug baseline 0.898. This is model–GT agreement, NOT inter-annotator agreement — do not present it as annotation reliability.
+
+### Item 2 — McNemar's test (2,004 paired val predictions) — NOW COMPUTED
+Paired per-image predictions were generated for each model pair on the same 2,004 val images (continuity-corrected χ², df=1; exact binomial p also given):
+| Comparison | discordant (A✓B✗ / A✗B✓) | χ² | p (exact) | Significant @0.05 |
+|---|---|---|---|---|
+| Aug+HHO **vs No-Aug baseline** | 33 / 15 | 6.02 | **0.013** | **YES** |
+| Aug+HHO **vs Aug (no HHO)** | 10 / 9 | 0.00 | 1.000 | no |
+| Aug+HHO **vs YOLO11+Aug+HHO** | 16 / 10 | 0.96 | 0.327 | no |
+| +Occlusion **vs Aug+HHO** | 11 / 11 | 0.05 | 1.000 | no |
+
+- **Honest interpretation:** the FULL pipeline (Aug+HHO) is significantly better than the raw **no-aug** baseline (p=0.013). But **HHO adds nothing significant over augmentation alone (p=1.0)**, and the proposed model is **not** significantly different from YOLO11 or from the occlusion variant. So a McNemar significance claim is only defensible for **proposed vs no-aug baseline** — state that specific comparison, not a blanket "significant improvement."
+
+### Item 3 — Inference latency / power draw
+- **Latency (measured on the actual Apple M4, imgsz 128, occlusion model, mean over 120 imgs after warmup): ≈ 7.8 ms/frame (CPU) / ≈ 7.2 ms/frame (MPS).** Use these; drop "14 ms / Intel i5 equivalent" (no Intel CPU was used — §14.16).
+- **Power draw: NOT verifiable.** There is no power-measurement instrumentation in this project; the old "Battery-Life"/Joule figures were unsupported. Keep the SOTA cell **N/R** unless measured with a real hardware power meter on a stated device.
+
+### Item 4 — Figures
+- **Committed to the repo now (safe — pure plots, no faces; pull them):**
+  `research_image_bundle/03_task2_calibration/reliability_diagram_before_after.jpg`,
+  `.../04_task3_daisee/daisee_zeroshot_vs_finetune_HONEST.jpg`,
+  `.../05_task4_subject_independent/random_vs_subject_independent_HEADLINE.jpg`,
+  and **`.../01_motivation_and_existing_figures/honest_training_curves_from_logs.jpg`** — a NEW honest replacement for the flagged training-curves chart, plotted directly from the real `results.csv` logs (no smoothing/projection/clamping). Use this instead of the fabricated-tail version.
+- **NOT committed (contain student faces — transfer manually via `research_image_bundle.zip`, do not put on GitHub):** occlusion augmentation preview, hand-to-face candidate/subset sheets, participant-cluster montage, Fig-6 failure cases, annotation UI, aug grid, Grad-CAM.
+- Failure-cases figure: correctly captioned as anecdotal (agrees with §4.6C — the real hand-to-face subset shows no real-world gain).
+
+### Item 5 — Ethical Statement for the face-clustering methodology (DRAFT — advisor must approve)
+Face embeddings (OpenCV SFace) were used **only internally** to recover approximate participant groupings so the train/test split could be made subject-independent (preventing identity leakage). Suggested statement to adapt:
+> *"To construct a subject-independent evaluation split, face embeddings were computed on the study's own webcam images solely to group images by participant. No face-recognition model was used for identification, authentication, or surveillance; no participant identities were determined, named, or linked to external data; and neither the images nor the embeddings are released. All images originate from the public Kaggle Student-Engagement dataset and the authors' own consented captures, and are used only for non-commercial research."*
+This is a suggestion, not a verified fact — **your advisor should confirm the consent/usage basis before it goes in `aug.tex`.**
